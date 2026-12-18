@@ -6,7 +6,7 @@
 ME=${0##*/}
 
 if [ "${MX_UPDATE_DEBUG-false}" = "true" ]; then
-    LOG=/tmp/mx-updater_debug_${ME}_$(logname).log
+    LOG=/tmp/mx-updater_debug_${ME}_$(logname 2>/dev/null || id -un).log
     echo "$(date -R) : $0 $@" >> $LOG
     exec > >( tee -a "$LOG") 2>&1
 fi

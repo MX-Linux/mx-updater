@@ -31,6 +31,36 @@ warn() {
     return 0
 }
 
+# login_user: name of the user who logged in to this session
+#   1. logname (login user of the session)
+#   2. when running as root: the user who called pkexec or sudo
+#   3. the current user
+# logname fails in sessions without a utmp entry, e.g. xrdp.
+login_user() {
+    local name uid
+    name=$(logname 2>/dev/null)
+    if [ -n "$name" ] && getent passwd "$name" >/dev/null; then
+        echo "$name"
+        return 0
+    fi
+    uid=$(id -u)
+    if [ "$uid" = 0 ]; then
+        for name in "$PKEXEC_UID" "$SUDO_UID"; do
+            case "$name" in
+                ''|*[!0-9]*) continue ;;
+            esac
+            uid="$name"
+            break
+        done
+    fi
+    getent passwd "$uid" | cut -d: -f1
+}
+
+# login_home: home directory of login_user
+login_home() {
+    getent passwd "$(login_user)" | cut -d: -f6
+}
+
 get_config_item() {
 
     local config_item=$1
@@ -43,7 +73,7 @@ get_config_item() {
     local CONFIG_NAME="mx-updater.conf"       # conf file name
     local CONFIG_SECTION="Settings"           # section within
 
-    local home_dir="$(eval echo ~$(logname))"
+    local home_dir="$(login_home)"
     local config_file="${home_dir}/.config/${CONFIG_DIST}/${CONFIG_NAME}"
 
     local SED_ITEM_PATTERN="[0-9a-zA-Z_]+"    # only digits, letter, and underscore for items
