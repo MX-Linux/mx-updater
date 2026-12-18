@@ -794,6 +794,24 @@ def get_standard_button_text(button):
     return text
 
 
+
+def log_view_cmd(viewer, pattern, log_dir='/var/log/unattended-upgrades'):
+    """
+    Command to run the log viewer: directly when there is no log dir, or
+    when the log dir and all matching log files are readable by the user,
+    else with pkexec.
+    """
+    import glob
+    if not os.path.lexists(log_dir):
+        return [viewer]
+    if (os.path.isdir(log_dir)
+            and os.access(log_dir, os.R_OK | os.X_OK)
+            and all(os.access(f, os.R_OK)
+                    for f in glob.glob(os.path.join(log_dir, pattern)))):
+        return [viewer]
+    return ['/usr/bin/pkexec', viewer]
+
+
 def main():
 
     window_class='updater-mx'
@@ -831,10 +849,9 @@ def main():
         log_view_title = _('Auto-update dpkg log(s)')
         window_title = f"[ {window_title_updater} ] -- {log_view_title}"
 
-        view_cmd = [
-            '/usr/bin/pkexec',
-            '/usr/libexec/mx-updater/updater_auto_upgrades_dpkg_log_view'
-            ]
+        view_cmd = log_view_cmd(
+            '/usr/libexec/mx-updater/updater_auto_upgrades_dpkg_log_view',
+            'unattended-upgrades-dpkg.log*')
 
     else:
 
@@ -847,10 +864,9 @@ def main():
         log_view_title = _('Auto-update log(s)')
         window_title = f"[ {window_title_updater} ] -- {log_view_title}"
 
-        view_cmd = [
-            '/usr/bin/pkexec',
-            '/usr/libexec/mx-updater/updater_auto_upgrades_log_view'
-            ]
+        view_cmd = log_view_cmd(
+            '/usr/libexec/mx-updater/updater_auto_upgrades_log_view',
+            'unattended-upgrades.log*')
 
     viewer = LogViewer(
         view_cmd=view_cmd,
